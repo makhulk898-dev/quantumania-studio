@@ -1,0 +1,147 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered Quantumania user profile synced on Google Sign-In for Boss directory.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the signed-in user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google account (1 to 80 characters)."
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified Google account email address."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional avatar URL from Google profile."
+        },
+        "projectCount": {
+          "type": "integer",
+          "description": "Number of saved Quantumania projects owned by this user."
+        },
+        "preferredPlatform": {
+          "type": "string",
+          "enum": ["ANDROID", "WINDOWS", "LINUX", "MACOS", "WEB", "CROSS_PLATFORM"],
+          "description": "User's last selected export target platform."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last login timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "projectCount",
+        "preferredPlatform",
+        "createdAt",
+        "lastSeenAt"
+      ]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "A user-authored 2D or 3D game or software project in Quantumania.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Project title (1 to 60 characters)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Short project summary (0 to 240 characters)."
+        },
+        "projectType": {
+          "type": "string",
+          "enum": ["GAME", "SOFTWARE"],
+          "description": "Whether this project is a game or software app."
+        },
+        "dimension": {
+          "type": "string",
+          "enum": ["D2", "D3"],
+          "description": "Viewport mode: 2D canvas or 3D perspective engine."
+        },
+        "targetPlatform": {
+          "type": "string",
+          "enum": ["ANDROID", "WINDOWS", "LINUX", "MACOS", "WEB", "CROSS_PLATFORM"],
+          "description": "Target build/export platform for this project."
+        },
+        "accentColorHex": {
+          "type": "string",
+          "description": "Primary hex accent color for the project."
+        },
+        "gravity": {
+          "type": "number",
+          "description": "World gravity acceleration used in play mode (-30 to 30)."
+        },
+        "bgColorHex": {
+          "type": "string",
+          "description": "Viewport background hex color."
+        },
+        "nodes": {
+          "type": "array",
+          "description": "Bounded list (max 80) of 2D/3D scene entities."
+        },
+        "widgets": {
+          "type": "array",
+          "description": "Bounded list (max 50) of interactive software UI widgets."
+        },
+        "rules": {
+          "type": "array",
+          "description": "Bounded list (max 40) of visual When-Then logic blocks."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "projectType",
+        "dimension",
+        "accentColorHex",
+        "gravity",
+        "bgColorHex",
+        "nodes",
+        "widgets",
+        "rules",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profile visible to owner and verified Boss (makhulk898@gmail.com)."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "User-isolated collection storing Quantumania 2D/3D game and software projects; readable by verified Boss."
+    }
+  }
+}

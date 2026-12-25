@@ -1,0 +1,190 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Verified Boss identity check (guards against unverified email spoofing)
+    function isBoss() {
+      return isSignedIn() &&
+             request.auth.token.email == 'makhulk898@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidColorHex(hex) {
+      return hex is string && hex.size() >= 4 && hex.size() <= 9 && hex.matches('^#[0-9a-fA-F]{3,8}$');
+    }
+
+    function isValidPlatform(p) {
+      return p in ['ANDROID', 'WINDOWS', 'LINUX', 'MACOS', 'WEB', 'CROSS_PLATFORM'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId.size() > 0 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.projectCount is int && data.projectCount >= 0 && data.projectCount <= 5000 &&
+             isValidPlatform(data.preferredPlatform);
+    }
+
+    function isValidProject(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 240)) &&
+             data.projectType in ['GAME', 'SOFTWARE'] &&
+             data.dimension in ['D2', 'D3'] &&
+             (!('targetPlatform' in data) || isValidPlatform(data.targetPlatform)) &&
+             isValidColorHex(data.accentColorHex) &&
+             isValidColorHex(data.bgColorHex) &&
+             data.gravity is number && data.gravity >= -30 && data.gravity <= 30 &&
+             data.nodes is list && data.nodes.size() <= 80 && (data.nodes.size() == 0 || data.nodes[0] is map) &&
+             data.widgets is list && data.widgets.size() <= 50 && (data.widgets.size() == 0 || data.widgets[0] is map) &&
+             data.rules is list && data.rules.size() <= 40 && (data.rules.size() == 0 || data.rules[0] is map);
+    }
+
+    // User Profiles: owner manages own profile; ONLY verified Boss can list all users
+    match /users/{userId} {
+      allow get: if (isOwner(userId) || isBoss()) && isValidId(userId);
+      allow list: if isBoss();
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId',
+                         'displayName',
+                         'email',
+                         'projectCount',
+                         'preferredPlatform',
+                         'createdAt',
+                         'lastSeenAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId',
+                         'displayName',
+                         'email',
+                         'photoUrl',
+                         'projectCount',
+                         'preferredPlatform',
+                         'createdAt',
+                         'lastSeenAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().lastSeenAt is timestamp &&
+                       incoming().lastSeenAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if (isOwner(userId) || isBoss()) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().lastSeenAt is timestamp &&
+                       incoming().lastSeenAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName',
+                         'email',
+                         'photoUrl',
+                         'projectCount',
+                         'preferredPlatform',
+                         'lastSeenAt'
+                       ]);
+
+      allow delete: if isBoss() && isValidId(userId);
+    }
+
+    // User Projects: owner full CRUD; verified Boss read-only inspection
+    match /users/{userId}/projects/{projectId} {
+      allow get: if (isOwner(userId) || isBoss()) && isValidId(projectId);
+      allow list: if isOwner(userId) || isBoss();
+
+      allow create: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       incoming().keys().hasAll([
+                         'userId',
+                         'name',
+                         'projectType',
+                         'dimension',
+                         'accentColorHex',
+                         'gravity',
+                         'bgColorHex',
+                         'nodes',
+                         'widgets',
+                         'rules',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId',
+                         'name',
+                         'description',
+                         'projectType',
+                         'dimension',
+                         'targetPlatform',
+                         'accentColorHex',
+                         'gravity',
+                         'bgColorHex',
+                         'nodes',
+                         'widgets',
+                         'rules',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidProject(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       isValidProject(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name',
+                         'description',
+                         'projectType',
+                         'dimension',
+                         'targetPlatform',
+                         'accentColorHex',
+                         'gravity',
+                         'bgColorHex',
+                         'nodes',
+                         'widgets',
+                         'rules',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(projectId);
+    }
+  }
+}

@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">Quantumania</string>
+    <string name="studio_tagline">Build Android, PC, Linux &amp; Web Apps and Games</string>
+    <string name="sign_in_google">Sign in / Sign up with Google</string>
+    <string name="sign_in_subtitle">Build 2D &amp; 3D games and apps for Android, Windows PC, Linux &amp; Web. Studio Boss: M Asif • makhulk898@gmail.com</string>
+    <string name="hub_title">Quantumania</string>
+    <string name="hub_subtitle">Game &amp; Software Studio</string>
+    <string name="create_project">New Project</string>
+    <string name="templates_heading">Quick-Start Blueprints</string>
+    <string name="projects_heading">Your Workspace</string>
+    <string name="empty_projects_title">Your studio is ready</string>
+    <string name="empty_projects_hint">Pick a 2D/3D blueprint above or tap New Project to start building.</string>
+    <string name="tab_viewport">Scene</string>
+    <string name="tab_ui">UI Builder</string>
+    <string name="tab_logic">Logic</string>
+    <string name="tab_inspect">Inspect</string>
+    <string name="play_mode">Play</string>
+    <string name="stop_mode">Stop</string>
+    <string name="save_project">Save</string>
+    <string name="export_project">Share Spec</string>
+    <string name="sign_out">Sign Out</string>
+</resources>

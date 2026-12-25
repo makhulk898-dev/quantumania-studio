@@ -1,0 +1,6 @@
+{
+  "name": "Quantumania",
+  "description": "A 2D and 3D game and software creation studio for mobile.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
